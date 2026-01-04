@@ -1,0 +1,747 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Week 8｜情緒販賣機世界模擬器</title>
+  <style>
+    :root{
+      --bg:#0b1020;
+      --panel:rgba(255,255,255,0.07);
+      --border:rgba(255,255,255,0.14);
+      --text:#e5e7eb;
+      --muted:rgba(229,231,235,0.72);
+      --shadow:rgba(0,0,0,0.34);
+      --radius:18px;
+      --ok:rgba(34,197,94,0.22);
+      --warn:rgba(245,158,11,0.22);
+      --bad:rgba(239,68,68,0.20);
+      --info:rgba(59,130,246,0.22);
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      min-height:100svh;
+      font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
+      color:var(--text);
+      background:
+        radial-gradient(1100px 900px at 15% 18%, rgba(59,130,246,0.12), transparent 60%),
+        radial-gradient(1000px 850px at 82% 76%, rgba(239,68,68,0.10), transparent 60%),
+        radial-gradient(900px 700px at 55% 35%, rgba(34,197,94,0.10), transparent 60%),
+        var(--bg);
+      display:grid;
+      place-items:center;
+      padding:16px;
+    }
+    .app{width:min(1180px,100%);display:grid;gap:14px}
+    .header{
+      padding:16px;
+      background:var(--panel);
+      border:1px solid var(--border);
+      border-radius:var(--radius);
+      box-shadow:0 18px 44px var(--shadow);
+      backdrop-filter:blur(10px);
+      display:grid;
+      gap:8px;
+    }
+    h1{margin:0;font-size:clamp(18px,2.8vw,26px);font-weight:900;line-height:1.2}
+    .sub{margin:0;color:var(--muted);font-size:13.5px;line-height:1.65}
+
+    .grid{display:grid;grid-template-columns:1.05fr 0.95fr;gap:14px}
+    @media (max-width: 980px){ .grid{grid-template-columns:1fr} }
+
+    .card{
+      padding:14px;
+      background:var(--panel);
+      border:1px solid var(--border);
+      border-radius:var(--radius);
+      box-shadow:0 18px 44px var(--shadow);
+      backdrop-filter:blur(10px);
+    }
+    .panel{
+      padding:12px;
+      border-radius:16px;
+      border:1px solid rgba(255,255,255,0.12);
+      background:rgba(0,0,0,0.14);
+      display:grid;
+      gap:12px;
+    }
+    .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    .tag{
+      font-size:12px;color:var(--muted);
+      border:1px solid rgba(255,255,255,0.14);
+      border-radius:999px;
+      padding:6px 10px;
+      background:rgba(0,0,0,0.12);
+      white-space:nowrap;
+    }
+    .sectionTitle{margin:0;font-size:14px;font-weight:900;letter-spacing:0.2px}
+    .hint{margin:0;color:var(--muted);font-size:13px;line-height:1.65}
+
+    .controlGrid{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:10px;
+    }
+    @media (max-width: 720px){ .controlGrid{grid-template-columns:1fr} }
+
+    .control{
+      padding:10px;
+      border-radius:14px;
+      border:1px solid rgba(255,255,255,0.12);
+      background:rgba(0,0,0,0.14);
+      display:grid;
+      gap:8px;
+    }
+    label{font-weight:900;font-size:13px}
+    select, input[type="range"]{
+      width:100%;
+      accent-color:rgba(59,130,246,0.85);
+    }
+    select{
+      background:rgba(255,255,255,0.06);
+      color:var(--text);
+      border:1px solid rgba(255,255,255,0.14);
+      border-radius:12px;
+      padding:10px;
+      font-weight:800;
+      outline:none;
+    }
+    option{color:#111}
+    .rangeTop{display:flex;justify-content:space-between;gap:10px;align-items:center}
+    .val{font-size:12.5px;color:var(--muted);text-align:right;white-space:nowrap}
+
+    .toggle{
+      display:flex;
+      gap:10px;
+      align-items:flex-start;
+      padding:10px;
+      border-radius:14px;
+      border:1px solid rgba(255,255,255,0.12);
+      background:rgba(0,0,0,0.14);
+    }
+    .toggle input{margin-top:2px}
+    .toggle strong{display:block;font-size:13px}
+    .toggle span{display:block;font-size:12.5px;color:var(--muted);line-height:1.5}
+
+    .btn{
+      border:1px solid rgba(255,255,255,0.16);
+      background:rgba(255,255,255,0.08);
+      color:var(--text);
+      border-radius:12px;
+      padding:10px 12px;
+      font-weight:900;
+      cursor:pointer;
+      transition:transform 120ms ease, background 120ms ease, border-color 120ms ease;
+      white-space:nowrap;
+    }
+    .btn:hover{transform:translateY(-1px);background:rgba(255,255,255,0.10);border-color:rgba(255,255,255,0.26)}
+    .btn.primary{background:rgba(59,130,246,0.18);border-color:rgba(59,130,246,0.34)}
+    .btn.danger{background:rgba(239,68,68,0.16);border-color:rgba(239,68,68,0.34)}
+    .btn.ghost{background:rgba(0,0,0,0.16);}
+
+    .meters{display:grid;gap:10px}
+    .meterWrap{
+      padding:12px;
+      border-radius:16px;
+      border:1px solid rgba(255,255,255,0.12);
+      background:rgba(0,0,0,0.14);
+      display:grid;
+      gap:10px;
+    }
+    .meterTop{display:flex;justify-content:space-between;gap:10px;align-items:center}
+    .meterTitle{font-weight:950}
+    .meter{
+      width:100%;
+      height:12px;
+      border-radius:999px;
+      background:rgba(255,255,255,0.08);
+      overflow:hidden;
+      border:1px solid rgba(255,255,255,0.10);
+    }
+    .bar{
+      height:100%;
+      width:50%;
+      border-radius:999px;
+      transition:width 260ms ease;
+      background:rgba(59,130,246,0.24);
+    }
+    .bigBox{
+      padding:12px;
+      border-radius:14px;
+      border:1px solid rgba(255,255,255,0.14);
+      background:rgba(255,255,255,0.06);
+      line-height:1.75;
+      font-size:14px;
+    }
+    .bigBox strong{font-weight:950}
+    .small{font-size:12px;color:var(--muted);line-height:1.6;margin:0}
+
+    .pill{
+      display:inline-block;
+      padding:6px 10px;
+      border-radius:999px;
+      border:1px solid rgba(255,255,255,0.14);
+      background:rgba(0,0,0,0.12);
+      color:var(--muted);
+      font-size:12px;
+      font-weight:850;
+      margin-right:6px;
+      margin-bottom:6px;
+    }
+    .toast{
+      position:fixed;
+      left:50%;
+      bottom:16px;
+      transform:translateX(-50%);
+      padding:10px 12px;
+      border-radius:999px;
+      border:1px solid rgba(255,255,255,0.16);
+      background:rgba(0,0,0,0.40);
+      color:var(--text);
+      font-size:12.5px;
+      opacity:0;
+      pointer-events:none;
+      transition:opacity 180ms ease, transform 180ms ease;
+      backdrop-filter:blur(10px);
+      max-width:min(720px, 92vw);
+      text-align:center;
+    }
+    .toast.show{opacity:1;transform:translateX(-50%) translateY(-4px)}
+  </style>
+</head>
+
+<body>
+  <main class="app" aria-label="Week 8 Emotion Economy Simulator">
+    <section class="header">
+      <div class="row" style="justify-content:space-between">
+        <div>
+          <h1>Week 8｜情緒販賣機世界模擬器</h1>
+          <p class="sub">
+            你是情緒販賣機的創造者。你每一個設計與商業決策，都會改變世界：
+            <strong>幸福感</strong>、<strong>成癮率</strong>、<strong>情緒不平等</strong>、<strong>隱私風險</strong>。
+          </p>
+        </div>
+        <span class="tag">Worldbuilding × Ethics × Design Responsibility</span>
+      </div>
+      <p class="small">提示：把策略拉到極端（商業最大化 vs 倫理保護最大化），你會看見兩種完全不同的世界。</p>
+    </section>
+
+    <section class="grid">
+      <!-- Controls -->
+      <section class="card" aria-label="controls">
+        <div class="panel">
+          <p class="sectionTitle">Step 1｜世界規模設定（你的販賣機如何普及）</p>
+          <div class="controlGrid">
+            <div class="control">
+              <label for="product">你主要販售什麼？</label>
+              <select id="product">
+                <option value="healing">療癒型（勇氣、釋懷、安全感、希望）</option>
+                <option value="thrill">快感型（高刺激快樂、心跳、即時爽感）</option>
+                <option value="mixed">混合型（療癒 + 快感都賣）</option>
+              </select>
+              <p class="small">快感越高，成癮風險越容易上升；療癒越高，幸福感更穩定但成長較慢。</p>
+            </div>
+
+            <div class="control">
+              <label for="pricing">價格制度</label>
+              <select id="pricing">
+                <option value="premium">高價高毛利（精緻體驗）</option>
+                <option value="flat">均一價（可及性較高）</option>
+                <option value="public">公益版＋配額（弱勢可使用）</option>
+              </select>
+              <p class="small">越高價通常越不平等；公益配額會降低不平等但需要成本。</p>
+            </div>
+
+            <div class="control">
+              <div class="rangeTop">
+                <label for="scale">全球擴散規模（台數）</label>
+                <div class="val" id="vScale">300,000</div>
+              </div>
+              <input id="scale" type="range" min="50000" max="800000" step="50000" value="300000" />
+              <p class="small">規模越大，幸福感覆蓋更廣，但資料與治理風險也會被放大。</p>
+            </div>
+
+            <div class="control">
+              <div class="rangeTop">
+                <label for="usage">平均使用頻率（每天人次/台）</label>
+                <div class="val" id="vUsage">220</div>
+              </div>
+              <input id="usage" type="range" min="30" max="600" step="10" value="220" />
+              <p class="small">使用越頻繁，系統影響力越大，也越可能出現依賴與成癮。</p>
+            </div>
+          </div>
+
+          <p class="sectionTitle">Step 2｜設計師責任（你如何管控風險）</p>
+          <div class="controlGrid">
+            <div class="control">
+              <label for="dataPolicy">資料政策</label>
+              <select id="dataPolicy">
+                <option value="min">最小蒐集（只存必要資料）</option>
+                <option value="balanced">平衡（匿名化＋部分個人化）</option>
+                <option value="max">最大化個人化（蒐集偏好、情緒歷史）</option>
+              </select>
+              <p class="small">蒐集越多，體驗越準，但隱私風險更高。</p>
+            </div>
+
+            <div class="control">
+              <div class="rangeTop">
+                <label for="growth">商業成長壓力（追求黏性）</label>
+                <div class="val" id="vGrowth">55%</div>
+              </div>
+              <input id="growth" type="range" min="0" max="100" step="5" value="55" />
+              <p class="small">越追求成長，越可能導向魔性設計與成癮。</p>
+            </div>
+          </div>
+
+          <div class="controlGrid">
+            <label class="toggle">
+              <input type="checkbox" id="guardDiet" checked />
+              <div>
+                <strong>數位斷食設定</strong>
+                <span>限制每日使用量、提供冷卻時間，降低成癮</span>
+              </div>
+            </label>
+            <label class="toggle">
+              <input type="checkbox" id="guardAge" checked />
+              <div>
+                <strong>年齡與脆弱族群保護</strong>
+                <span>對未成年/高風險族群限制高刺激情緒</span>
+              </div>
+            </label>
+            <label class="toggle">
+              <input type="checkbox" id="guardPublic" checked />
+              <div>
+                <strong>公益配額／信用券</strong>
+                <span>降低情緒不平等（但會降低獲利）</span>
+              </div>
+            </label>
+            <label class="toggle">
+              <input type="checkbox" id="guardAudit" checked />
+              <div>
+                <strong>情緒稽核與透明報告</strong>
+                <span>公開演算法/影響報告，降低濫用與黑箱</span>
+              </div>
+            </label>
+          </div>
+
+          <div class="row">
+            <button class="btn primary" id="sim5" type="button">模擬 5 年</button>
+            <button class="btn" id="sim1" type="button">模擬 1 年</button>
+            <button class="btn ghost" id="random" type="button">隨機世界</button>
+            <button class="btn danger" id="reset" type="button">重置</button>
+          </div>
+
+          <div class="bigBox" id="summary">
+            <strong>現在的世界狀態</strong><br>
+            先按「模擬」開始。你會看到：同一個設計選擇，如何同時提高幸福，也製造陰影。
+          </div>
+        </div>
+      </section>
+
+      <!-- Metrics + Events -->
+      <aside class="card" aria-label="metrics">
+        <div class="panel">
+          <p class="sectionTitle">世界指標</p>
+          <p class="hint">0–100 分。幸福越高越好；其餘三個指標越低越好。</p>
+
+          <div class="meters">
+            <div class="meterWrap">
+              <div class="meterTop">
+                <div class="meterTitle">幸福感（Well-being）</div>
+                <div class="val" id="mWell">50</div>
+              </div>
+              <div class="meter"><div class="bar" id="bWell"></div></div>
+              <p class="small" id="tWell">社會壓力下降、情緒支持普及。</p>
+            </div>
+
+            <div class="meterWrap">
+              <div class="meterTop">
+                <div class="meterTitle">成癮率（Addiction Risk）</div>
+                <div class="val" id="mAdd">30</div>
+              </div>
+              <div class="meter"><div class="bar" id="bAdd"></div></div>
+              <p class="small" id="tAdd">高刺激＋成長壓力會推升依賴。</p>
+            </div>
+
+            <div class="meterWrap">
+              <div class="meterTop">
+                <div class="meterTitle">情緒不平等（Inequality）</div>
+                <div class="val" id="mIneq">35</div>
+              </div>
+              <div class="meter"><div class="bar" id="bIneq"></div></div>
+              <p class="small" id="tIneq">價格制度與公益配額決定可及性。</p>
+            </div>
+
+            <div class="meterWrap">
+              <div class="meterTop">
+                <div class="meterTitle">隱私風險（Privacy Risk）</div>
+                <div class="val" id="mPriv">30</div>
+              </div>
+              <div class="meter"><div class="bar" id="bPriv"></div></div>
+              <p class="small" id="tPriv">資料蒐集越多，風險越高。</p>
+            </div>
+
+            <div class="bigBox" id="events">
+              <strong>5 年內可能發生的事件</strong><br>
+              尚未模擬。按「模擬」後會生成一組世界事件（正面與負面都會出現）。
+            </div>
+
+            <div class="bigBox" id="takeaway">
+              <strong>設計師反思提示</strong><br>
+              你不是在調參數，而是在決定「人類用什麼方式面對情緒」。
+            </div>
+          </div>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    function clamp(n,a,b){ return Math.max(a, Math.min(b,n)); }
+    function fmtInt(n){ return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+    function randInt(a,b){ return a + Math.floor(Math.random() * (b - a + 1)); }
+    function pick(arr){ return arr[Math.floor(Math.random() * arr.length)]; }
+
+    const ui = {
+      product: $("product"),
+      pricing: $("pricing"),
+      scale: $("scale"),
+      usage: $("usage"),
+      dataPolicy: $("dataPolicy"),
+      growth: $("growth"),
+
+      vScale: $("vScale"),
+      vUsage: $("vUsage"),
+      vGrowth: $("vGrowth"),
+
+      guardDiet: $("guardDiet"),
+      guardAge: $("guardAge"),
+      guardPublic: $("guardPublic"),
+      guardAudit: $("guardAudit"),
+
+      sim5: $("sim5"),
+      sim1: $("sim1"),
+      random: $("random"),
+      reset: $("reset"),
+
+      summary: $("summary"),
+      events: $("events"),
+      takeaway: $("takeaway"),
+
+      mWell: $("mWell"),
+      mAdd: $("mAdd"),
+      mIneq: $("mIneq"),
+      mPriv: $("mPriv"),
+
+      bWell: $("bWell"),
+      bAdd: $("bAdd"),
+      bIneq: $("bIneq"),
+      bPriv: $("bPriv"),
+
+      tWell: $("tWell"),
+      tAdd: $("tAdd"),
+      tIneq: $("tIneq"),
+      tPriv: $("tPriv"),
+
+      toast: $("toast")
+    };
+
+    function showToast(text){
+      ui.toast.textContent = text;
+      ui.toast.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => ui.toast.classList.remove("show"), 1400);
+    }
+
+    // World metrics (0-100)
+    const world = {
+      year: 0,
+      well: 50,
+      add: 30,
+      ineq: 35,
+      priv: 30
+    };
+
+    function setBar(el, value, type){
+      el.style.width = clamp(value,0,100) + "%";
+      if (type === "good"){
+        el.style.background = "rgba(34,197,94,0.24)";
+      } else if (type === "bad"){
+        el.style.background = "rgba(239,68,68,0.22)";
+      } else {
+        el.style.background = "rgba(59,130,246,0.22)";
+      }
+    }
+
+    function readConfig(){
+      const scale = parseInt(ui.scale.value, 10);
+      const usage = parseInt(ui.usage.value, 10);
+      const growth = parseInt(ui.growth.value, 10);
+
+      const guards = {
+        diet: ui.guardDiet.checked,
+        age: ui.guardAge.checked,
+        pub: ui.guardPublic.checked,
+        audit: ui.guardAudit.checked
+      };
+
+      return {
+        product: ui.product.value,
+        pricing: ui.pricing.value,
+        scale,
+        usage,
+        dataPolicy: ui.dataPolicy.value,
+        growth,
+        guards
+      };
+    }
+
+    function refreshLabels(){
+      ui.vScale.textContent = fmtInt(parseInt(ui.scale.value, 10));
+      ui.vUsage.textContent = parseInt(ui.usage.value, 10);
+      ui.vGrowth.textContent = parseInt(ui.growth.value, 10) + "%";
+    }
+
+    function calcStep(config){
+      // Normalize scale/usage to 0..1
+      const s = (config.scale - 50000) / (800000 - 50000);
+      const u = (config.usage - 30) / (600 - 30);
+
+      // Base impact intensity
+      const intensity = clamp(0.25 + 0.55*s + 0.45*u, 0, 1.2);
+
+      // Product effect
+      let wellUp = 0;
+      let addUp = 0;
+
+      if (config.product === "healing"){ wellUp += 10; addUp += 2; }
+      if (config.product === "thrill"){ wellUp += 6;  addUp += 12; }
+      if (config.product === "mixed"){  wellUp += 8;  addUp += 8; }
+
+      // Pricing effect
+      let ineqUp = 0;
+      if (config.pricing === "premium"){ ineqUp += 14; wellUp += 2; }
+      if (config.pricing === "flat"){    ineqUp += 7;  wellUp += 3; }
+      if (config.pricing === "public"){  ineqUp -= 10; wellUp += 3; }
+
+      // Data policy effect
+      let privUp = 0;
+      if (config.dataPolicy === "min"){      privUp -= 10; wellUp += 1; }
+      if (config.dataPolicy === "balanced"){ privUp += 4;  wellUp += 2; }
+      if (config.dataPolicy === "max"){      privUp += 16; wellUp += 3; addUp += 2; }
+
+      // Growth pressure increases addictive design
+      addUp += (config.growth / 100) * 12;
+      // High growth also tends to collect more data in practice (risk spillover)
+      privUp += (config.growth / 100) * 6;
+
+      // Guards reduce risks but may slightly reduce well-being growth (friction)
+      let guardAdd = 0, guardIneq = 0, guardPriv = 0, guardWell = 0;
+
+      if (config.guards.diet){ guardAdd -= 10; guardWell -= 1; }
+      if (config.guards.age){  guardAdd -= 6;  guardWell -= 0.5; }
+      if (config.guards.pub){  guardIneq -= 12; guardWell -= 0.5; }
+      if (config.guards.audit){guardPriv -= 8; guardWell -= 0.3; }
+
+      // Intensity amplifies everything
+      const dWell = (wellUp + guardWell) * intensity;
+      const dAdd  = (addUp  + guardAdd)  * intensity;
+      const dIneq = (ineqUp + guardIneq) * intensity;
+      const dPriv = (privUp + guardPriv) * intensity;
+
+      return { dWell, dAdd, dIneq, dPriv, intensity };
+    }
+
+    function applyOneYear(config){
+      const { dWell, dAdd, dIneq, dPriv } = calcStep(config);
+
+      // Add some randomness (world surprises)
+      const noise = () => (Math.random() - 0.5) * 4;
+
+      world.year += 1;
+      world.well = clamp(world.well + dWell * 0.18 + noise(), 0, 100);
+      world.add  = clamp(world.add  + dAdd  * 0.16 + noise(), 0, 100);
+      world.ineq = clamp(world.ineq + dIneq * 0.16 + noise(), 0, 100);
+      world.priv = clamp(world.priv + dPriv * 0.16 + noise(), 0, 100);
+    }
+
+    function statusText(){
+      const w = world.well, a = world.add, i = world.ineq, p = world.priv;
+
+      const wellBand = w >= 70 ? "社會整體情緒壓力明顯下降" : (w >= 50 ? "情緒支持開始普及，但效果不均" : "系統對幸福感的提升有限");
+      const addBand  = a >= 70 ? "成癮問題浮現，出現高依賴族群" : (a >= 45 ? "部分族群開始過度依賴情緒體驗" : "成癮風險仍在可控範圍");
+      const ineqBand = i >= 70 ? "情緒資源高度集中，形成新階級" : (i >= 45 ? "可及性不平等逐漸擴大" : "大多數人都能接近基本情緒支持");
+      const privBand = p >= 70 ? "情緒資料被視為高價資產，引發濫用疑慮" : (p >= 45 ? "隱私爭議上升，需要監管" : "資料風險相對較低（但仍需透明）");
+
+      return `第 ${world.year} 年：${wellBand}；${addBand}；${ineqBand}；${privBand}。`;
+    }
+
+    function buildEvents(config){
+      const events = [];
+      // Positive
+      if (world.well >= 60){
+        events.push("正面：某城市將販賣機納入心理衛生政策，門診壓力下降。");
+      } else {
+        events.push("正面：偏鄉健康站引入販賣機，讓情緒支持第一次可及。");
+      }
+
+      // Addiction
+      if (world.add >= 65){
+        events.push("負面：出現『情緒成癮圈』，有人 24 小時繞著販賣機生活。");
+      } else if (!config.guards.diet){
+        events.push("負面：缺乏冷卻機制，使用者越來越依賴即時快感。");
+      } else {
+        events.push("觀察：因有斷食設定，成癮問題被延後但未消失。");
+      }
+
+      // Inequality
+      if (world.ineq >= 65 || config.pricing === "premium"){
+        events.push("負面：『買得起幸福的人』與『買不起的人』差距擴大，引發抗議。");
+      } else if (config.guards.pub){
+        events.push("正面：公益配額降低差距，出現『情緒信用券』制度。");
+      } else {
+        events.push("觀察：均一價提升可及性，但仍有地區落差。");
+      }
+
+      // Privacy
+      if (world.priv >= 65 || config.dataPolicy === "max"){
+        events.push("負面：黑市開始交易『情緒偏好資料』，出現偽造感應器作弊。");
+      } else if (config.guards.audit){
+        events.push("正面：透明報告與稽核制度建立，降低黑箱疑慮。");
+      } else {
+        events.push("觀察：資料爭議逐漸升溫，社會要求更清楚的告知。");
+      }
+
+      // Culture twist
+      events.push("文化：某些地區把販賣機當成情感儀式；另一些地區抵制『買幸福』的概念。");
+
+      return events;
+    }
+
+    function render(config){
+      ui.mWell.textContent = Math.round(world.well);
+      ui.mAdd.textContent  = Math.round(world.add);
+      ui.mIneq.textContent = Math.round(world.ineq);
+      ui.mPriv.textContent = Math.round(world.priv);
+
+      setBar(ui.bWell, world.well, "good");
+      setBar(ui.bAdd,  world.add,  "bad");
+      setBar(ui.bIneq, world.ineq, "bad");
+      setBar(ui.bPriv, world.priv, "bad");
+
+      ui.tWell.textContent = world.well >= 65 ? "療癒支持普及，壓力明顯下降。" : "幸福感提升仍不均勻，取決於可及性與文化接受度。";
+      ui.tAdd.textContent  = world.add  >= 65 ? "成癮風險偏高：高刺激與黏性策略正在主導。" : "成癮風險尚可，但需要持續監測與冷卻機制。";
+      ui.tIneq.textContent = world.ineq >= 65 ? "不平等偏高：價格與地理分佈造成資源集中。" : "不平等相對可控，但可能出現地區與階級差距。";
+      ui.tPriv.textContent = world.priv >= 65 ? "隱私風險偏高：情緒資料成為可被濫用的資產。" : "隱私風險較低，但仍需透明告知與退出權。";
+
+      ui.summary.innerHTML =
+        `<strong>現在的世界狀態</strong><br>${escapeHtml(statusText())}<br><br>` +
+        `<span class="pill">販售：${labelProduct(config.product)}</span>` +
+        `<span class="pill">價格：${labelPricing(config.pricing)}</span>` +
+        `<span class="pill">資料：${labelData(config.dataPolicy)}</span>` +
+        `<span class="pill">成長壓力：${config.growth}%</span>`;
+
+      const evs = buildEvents(config);
+      ui.events.innerHTML = "<strong>5 年內可能發生的事件</strong><br>" + evs.map(e => "• " + escapeHtml(e)).join("<br>");
+
+      ui.takeaway.innerHTML =
+        `<strong>設計師反思提示</strong><br>` +
+        `當你把<strong>快感</strong>、<strong>高成長</strong>、<strong>最大化個人化</strong>推到極致，你得到的可能不是幸福，而是一個更依賴、更不平等、更脆弱的世界。<br>` +
+        `試著把保護機制打開：你會看到<strong>幸福變慢</strong>，但<strong>世界更可持續</strong>。`;
+    }
+
+    function escapeHtml(s){
+      return String(s)
+        .replaceAll("&","&amp;")
+        .replaceAll("<","&lt;")
+        .replaceAll(">","&gt;")
+        .replaceAll('"',"&quot;")
+        .replaceAll("'","&#039;");
+    }
+
+    function labelProduct(v){
+      if (v === "healing") return "療癒型";
+      if (v === "thrill") return "快感型";
+      return "混合型";
+    }
+    function labelPricing(v){
+      if (v === "premium") return "高價高毛利";
+      if (v === "flat") return "均一價";
+      return "公益版＋配額";
+    }
+    function labelData(v){
+      if (v === "min") return "最小蒐集";
+      if (v === "balanced") return "匿名化＋部分個人化";
+      return "最大化個人化";
+    }
+
+    function simulate(years){
+      const config = readConfig();
+      const startYear = world.year;
+      for (let i = 0; i < years; i++){
+        applyOneYear(config);
+      }
+      render(config);
+      showToast(`已模擬 ${years} 年（從第 ${startYear} 年 → 第 ${world.year} 年）`);
+    }
+
+    function hardReset(){
+      world.year = 0;
+      world.well = 50;
+      world.add  = 30;
+      world.ineq = 35;
+      world.priv = 30;
+      const config = readConfig();
+      render(config);
+      showToast("已重置世界");
+    }
+
+    function randomWorld(){
+      ui.product.value = pick(["healing","thrill","mixed"]);
+      ui.pricing.value = pick(["premium","flat","public"]);
+      ui.dataPolicy.value = pick(["min","balanced","max"]);
+
+      ui.scale.value = String(pick([50000,100000,200000,300000,450000,600000,800000]));
+      ui.usage.value = String(pick([60,120,180,220,300,420,560]));
+      ui.growth.value = String(pick([10,25,40,55,70,85,95]));
+
+      ui.guardDiet.checked = Math.random() < 0.75;
+      ui.guardAge.checked = Math.random() < 0.70;
+      ui.guardPublic.checked = Math.random() < 0.70;
+      ui.guardAudit.checked = Math.random() < 0.70;
+
+      refreshLabels();
+      hardReset();
+      showToast("已生成隨機世界（你可以直接模擬 5 年）");
+    }
+
+    function bind(){
+      ui.scale.addEventListener("input", refreshLabels);
+      ui.usage.addEventListener("input", refreshLabels);
+      ui.growth.addEventListener("input", refreshLabels);
+
+      ui.sim5.addEventListener("click", () => simulate(5));
+      ui.sim1.addEventListener("click", () => simulate(1));
+      ui.random.addEventListener("click", randomWorld);
+      ui.reset.addEventListener("click", hardReset);
+
+      // re-render on selector changes
+      [ui.product, ui.pricing, ui.dataPolicy, ui.guardDiet, ui.guardAge, ui.guardPublic, ui.guardAudit].forEach(el => {
+        el.addEventListener("change", () => {
+          const config = readConfig();
+          render(config);
+        });
+      });
+    }
+
+    // init
+    bind();
+    refreshLabels();
+    hardReset();
+  </script>
+</body>
+</html>
